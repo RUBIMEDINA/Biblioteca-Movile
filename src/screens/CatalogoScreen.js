@@ -284,4 +284,4 @@ const styles = StyleSheet.create({
   bottomTab: { alignItems: 'center', gap: 2, paddingHorizontal: 14 },
   bottomTabTextActive: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
   bottomTabText: { color: '#D6C4B2', fontSize: 11 }
-}); 
+});   
