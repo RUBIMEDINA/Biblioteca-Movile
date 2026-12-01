@@ -85,10 +85,19 @@ export default function MisPrestamosScreen({ navigation }) {
                   </Text>
                 </View>
 
+                {/* --- FECHA DE PRÉSTAMO CON ICONO --- */}
                 {item.fechaPrestamo ? (
-                  <Text style={styles.dateText}>Préstamo: {item.fechaPrestamo}</Text>
+                  <View style={styles.dateRow}>
+                    <Ionicons name="calendar-outline" size={13} color="#8C7A6B" style={{ marginRight: 4 }} />
+                    <Text style={styles.dateText}>Préstamo: {item.fechaPrestamo}</Text>
+                  </View>
                 ) : null}
-                <Text style={styles.dateText}>Límite: {item.fechaDevolucionEstimada}</Text>
+
+                {/* --- FECHA LÍMITE CON ICONO --- */}
+                <View style={styles.dateRow}>
+                  <Ionicons name="calendar-outline" size={13} color="#8C7A6B" style={{ marginRight: 4 }} />
+                  <Text style={styles.dateText}>Límite: {item.fechaDevolucionEstimada}</Text>
+                </View>
               </View>
             </View>
           );
@@ -158,7 +167,15 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 10.5, fontWeight: '700' },
   textPrestado: { color: '#B45309' },
   textDevuelto: { color: '#15803D' },
+  
+  /* --- NUEVOS ESTILOS PARA LA FILA DE LA FECHA --- */
+  dateRow: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    marginTop: 2 
+  },
   dateText: { fontSize: 11.5, color: '#8C7A6B' },
+
   empty: { textAlign: 'center', color: '#7A6B60', marginTop: 30 },
   bottomBar: {
     flexDirection: 'row',

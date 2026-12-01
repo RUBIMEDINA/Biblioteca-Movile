@@ -2,14 +2,15 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
   ScrollView,
   Alert,
-  Image
+  Image,
+  Platform
 } from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
 import apiClient from '../services/apiClient';
 import { useAuth } from '../context/AuthContext';
@@ -24,39 +25,42 @@ const formatFechaLocal = (date) => {
   return `${y}-${m}-${d}`;
 };
 
-const esFechaValida = (str) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(str)) return false;
-  const [y, m, d] = str.split('-').map(Number);
-  const dt = new Date(y, m - 1, d);
-  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
-};
-
 export default function SolicitarPrestamoScreen({ route, navigation }) {
   const { libro } = route.params;
   const { user } = useAuth();
-  const [fecha, setFecha] = useState('');
+  
   const [confirmando, setConfirmando] = useState(false);
   const [loading, setLoading] = useState(false);
+  
+  // Estados para el calendario
+  const [fechaDate, setFechaDate] = useState(new Date());
+  const [showPicker, setShowPicker] = useState(false);
 
-  const hoy = formatFechaLocal(new Date());
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0); // Normalizar para comparar bien
+  
   const maxObj = new Date();
   maxObj.setDate(maxObj.getDate() + DIAS_MAX_PRESTAMO);
-  const maxFecha = formatFechaLocal(maxObj);
+
+  const onChangeDate = (event, selectedDate) => {
+    // En Android, el picker se cierra automáticamente
+    setShowPicker(Platform.OS === 'ios'); 
+    if (selectedDate) {
+      setFechaDate(selectedDate);
+    }
+  };
 
   const handleSubmit = async () => {
-    const fechaLimpia = fecha.trim();
-    if (!esFechaValida(fechaLimpia)) {
-      return Alert.alert('Fecha inválida', `Usa el formato YYYY-MM-DD (ejemplo: ${maxFecha}).`);
-    }
-    if (fechaLimpia < hoy) {
+    if (fechaDate < hoy) {
       return Alert.alert('Fecha inválida', 'No puedes seleccionar una fecha anterior a hoy.');
     }
-    if (fechaLimpia > maxFecha) {
-      return Alert.alert('Fecha fuera de rango', `No puedes seleccionar una fecha después del ${maxFecha} (máximo ${DIAS_MAX_PRESTAMO} días).`);
+    if (fechaDate > maxObj) {
+      return Alert.alert('Fecha fuera de rango', `No puedes seleccionar una fecha después del ${formatFechaLocal(maxObj)}.`);
     }
 
     setLoading(true);
     try {
+      const fechaLimpia = formatFechaLocal(fechaDate);
       await apiClient.post('/loans/books', {
         bookId: libro.id,
         userId: user.id,
@@ -149,22 +153,32 @@ export default function SolicitarPrestamoScreen({ route, navigation }) {
           </View>
         </View>
 
-        <Text style={styles.label}>Fecha de devolución estimada ({hoy} a {maxFecha})</Text>
-        <View style={styles.dateInputWrapper}>
-          <TextInput
-            style={styles.dateInput}
-            placeholder={maxFecha}
-            value={fecha}
-            onChangeText={setFecha}
-            placeholderTextColor="#A89F91"
-          />
+        <Text style={styles.label}>Fecha de devolución estimada</Text>
+        
+        {/* BOTÓN QUE ABRE EL CALENDARIO */}
+        <TouchableOpacity style={styles.dateInputWrapper} onPress={() => setShowPicker(true)}>
+          <Text style={{ flex: 1, paddingVertical: 13, fontSize: 14.5, color: '#333' }}>
+            {fechaDate.toLocaleDateString('es-MX', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+          </Text>
           <Ionicons name="calendar-outline" size={20} color="#7A6B60" />
-        </View>
+        </TouchableOpacity>
+
+        {/* EL CALENDARIO NATIVO */}
+        {showPicker && (
+          <DateTimePicker
+            value={fechaDate}
+            mode="date"
+            display="default"
+            minimumDate={hoy}
+            maximumDate={maxObj}
+            onChange={onChangeDate}
+          />
+        )}
 
         <View style={styles.importantBox}>
           <Text style={styles.importantTitle}>Importante</Text>
           <Text style={styles.importantText}>
-            Recuerda devolver el libro antes de la fecha límite establecida.
+            Recuerda devolver el libro antes de la fecha límite establecida (máximo {DIAS_MAX_PRESTAMO} días).
           </Text>
         </View>
 
@@ -247,7 +261,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     marginBottom: 16
   },
-  dateInput: { flex: 1, paddingVertical: 13, fontSize: 14.5, color: '#333333' },
   importantBox: {
     backgroundColor: '#DFCDBA',
     borderRadius: 12,
